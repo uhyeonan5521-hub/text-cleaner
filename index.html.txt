@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<title>텍스트 정제 도구</title>
+<style>
+  body { font-family: sans-serif; max-width: 720px; margin: 2em auto; padding: 1em; line-height: 1.6; }
+  textarea { width: 100%; height: 200px; font-family: monospace; padding: 0.5em; border: 1px solid #ccc; border-radius: 4px; }
+  button { padding: 0.7em 1.5em; margin: 1em 0; cursor: pointer; background-color: #007bff; color: white; border: none; border-radius: 4px; font-weight: bold; }
+  button:hover { background-color: #0056b3; }
+  label { display: block; margin-top: 1em; font-weight: bold; }
+</style>
+</head>
+<body>
+<h1>텍스트 정제 도구</h1>
+<label>입력</label>
+<textarea id="in" placeholder="정제할 텍스트를 입력하세요..."></textarea>
+<button onclick="run()">정제하기</button>
+<label>결과</label>
+<textarea id="out" readonly placeholder="결과가 여기에 표시됩니다."></textarea>
+
+<script>
+function run() {
+  let text = document.getElementById('in').value;
+
+  // 1. 탭 -> 공백 : 모든 \t를 공백 한 칸으로 치환
+  text = text.replace(/\t/g, ' ');
+
+  // 2. 중국식 마침표 표준화 : 。 -> . 전체 치환
+  text = text.replace(/。/g, '.');
+
+  // 줄 단위 처리를 위해 분리
+  let lines = text.split(/\r?\n/);
+
+  // 3. 줄별 다중 공백 정규화 & 4. 줄 양끝 trim
+  lines = lines.map(line => {
+    return line.replace(/ +/g, ' ').trim();
+  });
+
+  // 5. 빈 줄 압축 : 연속 빈 줄(2개 이상) -> 1개로 축소
+  let compressedLines = [];
+  for (let i = 0; i < lines.length; i++) {
+    if (lines[i] === '' && lines[i - 1] === '') {
+      continue;
+    }
+    compressedLines.push(lines[i]);
+  }
+
+  // 6. 인접 중복 줄 제거 : 동일한 줄이 바로 다음 줄에 나오면 한 번만 남김 (빈 줄 제외)
+  let uniqueLines = [];
+  for (let i = 0; i < compressedLines.length; i++) {
+    if (i > 0 && compressedLines[i] !== '' && compressedLines[i] === compressedLines[i - 1]) {
+      continue;
+    }
+    uniqueLines.push(compressedLines[i]);
+  }
+
+  // 다시 합치기 (LF 사용)
+  let result = uniqueLines.join('\n');
+
+  // 7. 선·후행 빈 줄 제거 : 결과 텍스트의 맨 앞·뒤 빈 줄 제거
+  result = result.trim();
+
+  document.getElementById('out').value = result;
+}
+</script>
+</body>
+</html>
